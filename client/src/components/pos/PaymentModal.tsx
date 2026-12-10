@@ -9,6 +9,7 @@ interface Props {
   cart: CartItem[];
   channelSlug: string;
   total: number;
+  promo?: { label: string; amount: number };
   discountAmount?: number;
   staffId?: number;
   branchId?: number;
@@ -19,7 +20,7 @@ interface Props {
 const QUICK_AMOUNTS = [20, 50, 100, 500, 1000];
 const DISCOUNT_PRESETS = [10, 20, 30, 50, 100];
 
-export default function PaymentModal({ cart, channelSlug, total, discountAmount: externalDiscount = 0, staffId, branchId, onSuccess, onClose }: Props) {
+export default function PaymentModal({ cart, channelSlug, total: grossTotal, promo, discountAmount: externalDiscount = 0, staffId, branchId, onSuccess, onClose }: Props) {
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [cashInput, setCashInput] = useState("");
   const [transferConfirmed, setTransferConfirmed] = useState(false);
@@ -28,6 +29,9 @@ export default function PaymentModal({ cart, channelSlug, total, discountAmount:
   const [showDiscount, setShowDiscount] = useState(externalDiscount > 0);
 
   const { data: settings } = trpc.settings.get.useQuery();
+
+  const promoAmount = Math.min(promo?.amount ?? 0, grossTotal);
+  const total = grossTotal - promoAmount;
 
   const discountAmount = Math.min(parseFloat(discountInput) || 0, total);
   const finalTotal = Math.max(0, total - discountAmount);
@@ -59,7 +63,7 @@ export default function PaymentModal({ cart, channelSlug, total, discountAmount:
       salesChannel: channelSlug,
       paymentMethod: method,
       totalAmount: finalTotal,
-      discountAmount: discountAmount > 0 ? discountAmount : undefined,
+      discountAmount: discountAmount + promoAmount > 0 ? discountAmount + promoAmount : undefined,
 
       cashReceived: method === "cash" ? cashReceived : undefined,
       changeAmount: method === "cash" ? change : undefined,
@@ -77,7 +81,7 @@ export default function PaymentModal({ cart, channelSlug, total, discountAmount:
         modifiers: item.modifiers,
       })),
     });
-  }, [createOrder, channelSlug, method, finalTotal, discountAmount, cashReceived, change, cart, staffId]);
+  }, [createOrder, channelSlug, method, finalTotal, discountAmount, promoAmount, cashReceived, change, cart, staffId]);
 
   const METHODS: Array<{ id: PaymentMethod; label: string; icon: React.ReactNode }> = [
     { id: "cash", label: "เงินสด", icon: <Banknote className="w-5 h-5" /> },
@@ -104,6 +108,13 @@ export default function PaymentModal({ cart, channelSlug, total, discountAmount:
                 <span className="font-medium text-foreground">฿{item.totalPrice.toLocaleString()}</span>
               </div>
             ))}
+
+            {promo && promoAmount > 0 && (
+              <div className="flex justify-between text-sm text-emerald-500 font-medium">
+                <span>{promo.label}</span>
+                <span>-฿{promoAmount.toLocaleString()}</span>
+              </div>
+            )}
 
             {/* Discount row */}
             {!showDiscount ? (

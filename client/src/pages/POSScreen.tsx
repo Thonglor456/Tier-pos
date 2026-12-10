@@ -3,6 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { nanoid } from "nanoid";
 import type { CartItem, CartModifier } from "@/types/pos";
+import { ANNIVERSARY_PROMO, computeAnniversaryPromo } from "@shared/promo";
 import CategoryTabs from "@/components/pos/CategoryTabs";
 import ProductGrid from "@/components/pos/ProductGrid";
 import OrderPanel from "@/components/pos/OrderPanel";
@@ -30,7 +31,15 @@ export default function POSScreen() {
   const { data: modifierGroups = [] } = trpc.menu.modifierGroups.useQuery();
   const { data: channels = [] } = trpc.channels.list.useQuery();
 
+  const { data: allItems = [] } = trpc.menu.items.useQuery({});
   const cartTotal = useMemo(() => cart.reduce((sum, item) => sum + item.totalPrice, 0), [cart]);
+  const promo = useMemo(() => computeAnniversaryPromo({
+    cart,
+    items: allItems,
+    teaCategoryIds: categories.filter((c) => c.name.trim() === ANNIVERSARY_PROMO.teaCategoryName).map((c) => c.id),
+    channelSlug,
+  }), [cart, allItems, categories, channelSlug]);
+  const promoInfo = promo.freeCups > 0 ? { label: `${ANNIVERSARY_PROMO.label} (ฟรี ${promo.freeCups} แก้ว)`, amount: promo.discount } : undefined;
   const cartCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
 
   const getPrice = useCallback((variant: { priceWalkin: string | number; priceGrab: string | number; priceLineman?: string | number | null }) => {
@@ -150,6 +159,7 @@ export default function POSScreen() {
             channelSlug={channelSlug}
             channelName={channelName}
             total={cartTotal}
+            promo={promoInfo}
             onUpdateQty={handleUpdateQty}
             onRemove={handleRemoveItem}
             onCheckout={(d) => { if (cart.length > 0) { setDiscountAmount(d); setShowPayment(true); } }}
@@ -198,7 +208,7 @@ export default function POSScreen() {
                 <span className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold">{cartCount}</span>
               </span>
               <span className="text-sm text-muted-foreground font-medium">{showMobileCart ? "ซ่อนรายการ" : "ดูรายการ"}</span>
-              <span className="text-base font-bold text-foreground ml-auto">{cartTotal.toLocaleString()}.-</span>
+              <span className="text-base font-bold text-foreground ml-auto">{(cartTotal - (promoInfo?.amount ?? 0)).toLocaleString()}.-</span>
             </button>
             <button
               onClick={() => setShowPayment(true)}
@@ -226,6 +236,7 @@ export default function POSScreen() {
           cart={cart}
           channelSlug={channelSlug}
           total={cartTotal}
+          promo={promoInfo}
           discountAmount={discountAmount}
           staffId={currentStaff?.id}
           branchId={currentBranch?.id}

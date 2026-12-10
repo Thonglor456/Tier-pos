@@ -14,6 +14,7 @@ interface Props {
   channelSlug: string;
   channelName: string;
   total: number;
+  promo?: { label: string; amount: number };
   onUpdateQty: (cartId: string, delta: number) => void;
   onRemove: (cartId: string) => void;
   onCheckout: (discountAmount: number) => void;
@@ -21,7 +22,8 @@ interface Props {
   onClearCart?: () => void;
 }
 
-export default function OrderPanel({ cart, channelSlug, channelName, total, onUpdateQty, onRemove, onCheckout, onClearCart }: Props) {
+export default function OrderPanel({ cart, channelSlug, channelName, total: grossTotal, promo, onUpdateQty, onRemove, onCheckout, onClearCart }: Props) {
+  const total = Math.max(0, grossTotal - (promo?.amount ?? 0));
   const [showDiscount, setShowDiscount] = useState(false);
   const [discountValue, setDiscountValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -167,6 +169,13 @@ export default function OrderPanel({ cart, channelSlug, channelName, total, onUp
                 <span>-{discountAmount.toLocaleString()}.-</span>
               </div>
             )}
+          </div>
+        )}
+
+        {promo && (
+          <div className="flex justify-between items-center text-sm text-emerald-500 font-medium">
+            <span className="flex items-center gap-1"><Tag className="w-3.5 h-3.5" />{promo.label}</span>
+            <span>-{promo.amount.toLocaleString()}.-</span>
           </div>
         )}
 
