@@ -120,7 +120,7 @@ export default function OrderPanel({ cart, channelSlug, channelName, total: gros
         {/* Subtotal */}
         <div className="flex justify-between items-center text-sm text-muted-foreground">
           <span>รวมทั้งหมด</span>
-          <span className="font-semibold text-foreground">{total.toLocaleString()}.-</span>
+          <span className="font-semibold text-foreground">{grossTotal.toLocaleString()}.-</span>
         </div>
 
         {/* Discount row */}
